@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "repository": "wengelcatano/urialegacyreleases",
+  "base_sequence": 1,
+  "packages": [{"path":"staged/pulsix-1.1.0.ulpk.gz","size":795382,"sha256":"92c7629d0404deb3c63a9433cb267691eb2cab8f05d0070338e048b46cc8f452"}]
+}
