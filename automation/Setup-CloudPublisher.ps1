@@ -154,7 +154,7 @@ try {
     [IO.File]::WriteAllBytes($TmpPin,[byte[]]$Blob)
     try {
         if (Test-Path -LiteralPath $Online) { Move-Item -LiteralPath $Online -Destination $ArchivedOnline }
-        [IO.File]::Replace($TmpPin,$Pin,$null)
+        [IO.File]::Replace($TmpPin,$Pin,(Join-Path $Backup 'publisher-public-replaced.bin'))
     } catch {
         if ((Test-Path -LiteralPath $ArchivedOnline) -and -not (Test-Path -LiteralPath $Online)) { Move-Item -LiteralPath $ArchivedOnline -Destination $Online }
         throw
