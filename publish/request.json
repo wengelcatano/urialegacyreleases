@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "repository": "wengelcatano/urialegacyreleases",
-  "base_sequence": 3,
+  "base_sequence": 4,
   "packages": [
     {
-      "path": "staged/pulsix-1.2.0.ulpk.gz",
-      "size": 800158,
-      "sha256": "37d49d5ad1d3d6cfc9ae8624bf7472d960fbd13dfb7d8997696118987aa743c8"
+      "path": "staged/veltris-1.0.0.ulpk.gz",
+      "size": 871900,
+      "sha256": "6fd0aaac05e305e97493384903dc33ef1a02b51333a9ad249c9022197a8e6bdb"
     }
   ]
 }
