@@ -1,0 +1,96 @@
+name: Build and publish KEYFORM
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'keyform/source.zip'
+      - '.github/workflows/keyform.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uria-legacy-catalog
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'wengelcatano/urialegacyreleases' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact main commit
+        shell: pwsh
+        run: |
+          git init .
+          git remote add origin https://github.com/wengelcatano/urialegacyreleases.git
+          git fetch --depth=1 origin "$env:GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive keyform/source.zip keyform/build -Force
+      - name: Build x64 VST3 and test engine, host and native editor
+        shell: cmd
+        run: call keyform\build\source\build-windows.cmd
+      - name: Package validated Windows bundle
+        shell: pwsh
+        run: |
+          Set-Location keyform/build/source
+          python tools/make_package.py KEYFORM.vst3 keyform-1.0.0.ulpk --id keyform --title KEYFORM --version 1.0.0 --kind Instrument --description "Original piano MIDI generator with genre, scale, voicing, groove, audition and MIDI export."
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "import gzip,pathlib; p=pathlib.Path('keyform-1.0.0.ulpk'); pathlib.Path('keyform-1.0.0.ulpk.gz').write_bytes(gzip.compress(p.read_bytes(),mtime=0))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Store validated package
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyform-package
+          path: keyform/build/source/keyform-1.0.0.ulpk.gz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Store native editor preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyform-editor-preview
+          path: keyform/build/source/KEYFORM-preview.png
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.repository == 'wengelcatano/urialegacyreleases' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout trusted publication logic
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin https://github.com/wengelcatano/urialegacyreleases.git
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Download validated build
+        uses: actions/download-artifact@v4
+        with:
+          name: keyform-package
+          path: staged
+      - name: Prepare exact catalog request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import gzip,hashlib,json,pathlib,re,subprocess
+          path=pathlib.Path("staged/keyform-1.0.0.ulpk.gz")
+          data=gzip.decompress(path.read_bytes())
+          latest=json.loads(subprocess.check_output(["gh","api","repos/wengelcatano/urialegacyreleases/releases/latest"]))
+          assert re.fullmatch(r"catalog-[0-9]{6}",latest["tag_name"])
+          seq=int(latest["tag_name"][8:])
+          pathlib.Path("publish").mkdir(exist_ok=True)
+          pathlib.Path("publish/request.json").write_text(json.dumps({"schema":1,"repository":"wengelcatano/urialegacyreleases","base_sequence":seq,"packages":[{"path":str(path),"size":len(data),"sha256":hashlib.sha256(data).hexdigest()}]}))
+          PY
+      - name: Validate, sign and publish through existing catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URIA_PUBLISHER_RSA_XML: ${{ secrets.URIA_PUBLISHER_RSA_XML }}
+        shell: bash
+        run: python3 automation/publish.py
