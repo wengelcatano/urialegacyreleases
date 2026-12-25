@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "repository": "wengelcatano/urialegacyreleases",
-  "base_sequence": 2,
+  "base_sequence": 3,
   "packages": [
     {
-      "path": "staged/uria-vocals-1.0.0.ulpk.gz",
-      "size": 823702,
-      "sha256": "533b489bed17f3accbf215a23a291a55751e59a3245475846e2ee6f6331731a2"
+      "path": "staged/pulsix-1.2.0.ulpk.gz",
+      "size": 800158,
+      "sha256": "37d49d5ad1d3d6cfc9ae8624bf7472d960fbd13dfb7d8997696118987aa743c8"
     }
   ]
 }
