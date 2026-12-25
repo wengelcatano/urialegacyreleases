@@ -33,15 +33,18 @@ jobs:
         shell: pwsh
         run: |
           Set-Location keyform/build/source
-          python tools/make_package.py KEYFORM.vst3 keyform-1.0.0.ulpk --id keyform --title KEYFORM --version 1.0.0 --kind Instrument --description "Original piano MIDI generator with genre, scale, voicing, groove, audition and MIDI export."
+          $version=(Get-Content VERSION -Raw).Trim()
+          if ($version -notmatch '^\d{1,5}\.\d{1,5}\.\d{1,5}$') { throw "Invalid version" }
+          $package="keyform-$version.ulpk"
+          python tools/make_package.py KEYFORM.vst3 $package --id keyform --title KEYFORM --version $version --kind Instrument --description "Original piano MIDI generator with genre, scale, voicing, groove, audition and MIDI export."
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -c "import gzip,pathlib; p=pathlib.Path('keyform-1.0.0.ulpk'); pathlib.Path('keyform-1.0.0.ulpk.gz').write_bytes(gzip.compress(p.read_bytes(),mtime=0))"
+          python -c "import gzip,pathlib,sys; p=pathlib.Path(sys.argv[1]); pathlib.Path(str(p)+'.gz').write_bytes(gzip.compress(p.read_bytes(),mtime=0))" $package
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Store validated package
         uses: actions/upload-artifact@v4
         with:
           name: keyform-package
-          path: keyform/build/source/keyform-1.0.0.ulpk.gz
+          path: keyform/build/source/keyform-*.ulpk.gz
           if-no-files-found: error
           retention-days: 7
       - name: Store native editor preview
@@ -71,7 +74,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: keyform-package
-          path: staged
+          path: artifact-in
       - name: Prepare exact catalog request
         shell: bash
         env:
@@ -79,8 +82,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import gzip,hashlib,json,pathlib,re,subprocess
-          path=pathlib.Path("staged/keyform-1.0.0.ulpk.gz")
+          import gzip,hashlib,json,pathlib,re,subprocess,shutil
+          files=list(pathlib.Path("artifact-in").glob("keyform-*.ulpk.gz"))
+          assert len(files)==1 and re.fullmatch(r"keyform-[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}\.ulpk\.gz",files[0].name)
+          path=pathlib.Path("staged")/files[0].name
+          path.parent.mkdir(exist_ok=True)
+          shutil.copyfile(files[0],path)
           data=gzip.decompress(path.read_bytes())
           latest=json.loads(subprocess.check_output(["gh","api","repos/wengelcatano/urialegacyreleases/releases/latest"]))
           assert re.fullmatch(r"catalog-[0-9]{6}",latest["tag_name"])

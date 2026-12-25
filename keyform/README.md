@@ -1,4 +1,4 @@
-# KEYFORM 1.0.0 — URIA Audio
+# KEYFORM 1.0.1 — URIA Audio
 
 An original, deterministic piano MIDI idea generator for Windows x64 VST3 hosts.
 12 genres, 12 roots, 6 scales, 4/8/16 bar phrases, 8 progression modes, 5 voicing
